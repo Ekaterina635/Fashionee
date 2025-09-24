@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
-import Header from "./components/common/Header";
-import ContentBlock from "./components/common/ContentBlock";
-import Footer from "./components/common/Footer";
-import Showcase from "./components/Showcase";
-import Cart from "./components/Cart";
+import Header from "./header";
+import Cart from "./cart";
+import Shop from "./shop";
 import productsData from ".products.json"; 
+import Search from "./search";
+import Categories from "./categorie";
+import Price from "./price";
+import Colors from "./colors";
+
 
 export default function App() {
   const [page, setPage] = useState("Shop");
@@ -79,6 +82,61 @@ export default function App() {
       )}
 
       <Footer />
+    </div>
+  );
+};
+
+export default function App() {
+  const [products, setProducts] = useState(productsData);
+  const [filtered, setFiltered] = useState(productsData);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [priceFilter, setPriceFilter] = useState({});
+  const [colorsFilter, setColorsFilter] = useState([]);
+
+  const categories = [...new Set(productsData.map((p) => p.category))];
+  const colors = [...new Set(productsData.map((p) => p.color))];
+  const minPrice = Math.min(...productsData.map((p) => p.price));
+  const maxPrice = Math.max(...productsData.map((p) => p.price));
+
+  useEffect(() => {
+    let result = products;
+
+    if (searchQuery) {
+      result = result.filter((p) =>
+        p.title.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    if (category) {
+      result = result.filter((p) => p.category === category);
+    }
+
+    if (priceFilter.minPrice || priceFilter.maxPrice) {
+      result = result.filter(
+        (p) =>
+          p.price >= (priceFilter.minPrice ?? minPrice) &&
+          p.price <= (priceFilter.maxPrice ?? maxPrice)
+      );
+    }
+
+    if (colorsFilter.length > 0) {
+      result = result.filter((p) => colorsFilter.includes(p.color));
+    }
+
+    setFiltered(result);
+  }, [searchQuery, category, priceFilter, colorsFilter]);
+
+  return (
+    <div>
+      <Search onSearch={setSearchQuery} />
+      <Categories categories={categories} onSelect={setCategory} />
+      <Price min={minPrice} max={maxPrice} onSelect={setPriceFilter} />
+      <Colors colors={colors} onSelect={setColorsFilter} />
+
+      <p>There are {filtered.length} products in this category</p>
+      <Showcase products={filtered} />
     </div>
   );
 }
